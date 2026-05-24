@@ -22,14 +22,14 @@ const satelliteColors: Record<SatelliteData["status"], string> = {
 
 const satelliteVisualScale = 0.5;
 const modelUrls: Record<SatelliteData["orbitType"], string> = {
-  LEO: landsatModelUrl,
-  MEO: fermiModelUrl,
+  LEO: fermiModelUrl,
+  MEO: landsatModelUrl,
   GEO: chandraModelUrl,
 };
 
 const modelTargets: Record<SatelliteData["orbitType"], number> = {
-  LEO: 0.42,
-  MEO: 0.32,
+  LEO: 0.32,
+  MEO: 0.42,
   GEO: 0.51,
 };
 
