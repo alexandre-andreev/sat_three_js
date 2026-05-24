@@ -1,0 +1,225 @@
+import type { ChangeEvent } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { OrbitType, SatelliteData, SatelliteStatus } from "../types/satellite";
+
+type ConstellationEditorProps = {
+  satellites: SatelliteData[];
+  isOpen: boolean;
+  onToggle: () => void;
+  onChange: (satellites: SatelliteData[]) => void;
+  onReset: () => void;
+};
+
+const orbitTypes: OrbitType[] = ["LEO", "MEO", "GEO"];
+const statuses: SatelliteStatus[] = ["active", "inactive"];
+
+const numericFields = [
+  "altitudeKm",
+  "eccentricity",
+  "argumentOfPerigeeDeg",
+  "inclinationDeg",
+  "periodMin",
+  "phaseDeg",
+] as const;
+
+type NumericField = (typeof numericFields)[number];
+
+function createSatellite(index: number): SatelliteData {
+  return {
+    id: `custom-${Date.now()}-${index}`,
+    name: `SAT-${index}`,
+    orbitType: "LEO",
+    altitudeKm: 700,
+    eccentricity: 0,
+    argumentOfPerigeeDeg: 0,
+    inclinationDeg: 55,
+    periodMin: 100,
+    phaseDeg: 0,
+    status: "active",
+  };
+}
+
+function clampSatellite(satellite: SatelliteData): SatelliteData {
+  return {
+    ...satellite,
+    altitudeKm: Math.max(160, satellite.altitudeKm),
+    eccentricity: Math.min(0.75, Math.max(0, satellite.eccentricity)),
+    periodMin: Math.max(1, satellite.periodMin),
+    inclinationDeg: Math.min(180, Math.max(0, satellite.inclinationDeg)),
+  };
+}
+
+export function ConstellationEditor({
+  satellites,
+  isOpen,
+  onToggle,
+  onChange,
+  onReset,
+}: ConstellationEditorProps) {
+  const [draftSatellites, setDraftSatellites] = useState<SatelliteData[]>(satellites);
+  const [newSatelliteIds, setNewSatelliteIds] = useState<Set<string>>(new Set());
+  const pendingFocusId = useRef<string | null>(null);
+  const inputRefs = useRef<Record<string, HTMLInputElement | null>>({});
+
+  useEffect(() => {
+    if (isOpen) {
+      setDraftSatellites(satellites);
+      setNewSatelliteIds(new Set());
+    }
+  }, [isOpen, satellites]);
+
+  useEffect(() => {
+    if (!pendingFocusId.current) {
+      return;
+    }
+
+    const input = inputRefs.current[pendingFocusId.current];
+    input?.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
+    input?.focus();
+    input?.select();
+    pendingFocusId.current = null;
+  }, [draftSatellites]);
+
+  const updateSatellite = (id: string, patch: Partial<SatelliteData>) => {
+    setDraftSatellites((currentSatellites) =>
+      currentSatellites.map((satellite) =>
+        satellite.id === id ? clampSatellite({ ...satellite, ...patch }) : satellite,
+      ),
+    );
+  };
+
+  const handleNumericChange =
+    (satellite: SatelliteData, field: NumericField) =>
+    (event: ChangeEvent<HTMLInputElement>) => {
+      updateSatellite(satellite.id, { [field]: Number(event.target.value) });
+    };
+
+  return (
+    <section className={`editor-panel ${isOpen ? "is-open" : ""}`} aria-label="Редактор группировки">
+      {isOpen ? (
+        <div className="editor-body">
+          <button className="editor-toggle editor-toggle-floating" type="button" onClick={onToggle}>
+            Скрыть данные
+          </button>
+          <div className="editor-actions">
+            <button
+              type="button"
+              onClick={() => {
+                const satellite = createSatellite(draftSatellites.length + 1);
+                pendingFocusId.current = satellite.id;
+                setNewSatelliteIds((currentIds) => new Set([...currentIds, satellite.id]));
+                setDraftSatellites((currentSatellites) => [...currentSatellites, satellite]);
+              }}
+            >
+              Добавить спутник
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onChange(draftSatellites);
+                setNewSatelliteIds(new Set());
+              }}
+            >
+              Сохранить изменения
+            </button>
+            <button type="button" onClick={onReset}>
+              Сбросить
+            </button>
+          </div>
+          <div className="editor-table-wrap">
+            <table className="editor-table">
+              <thead>
+                <tr>
+                  <th>Название</th>
+                  <th>Тип</th>
+                  <th>Высота</th>
+                  <th>e</th>
+                  <th>ω</th>
+                  <th>i</th>
+                  <th>Период</th>
+                  <th>Фаза</th>
+                  <th>Статус</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {draftSatellites.map((satellite) => (
+                  <tr
+                    key={satellite.id}
+                    className={newSatelliteIds.has(satellite.id) ? "is-new-row" : ""}
+                  >
+                    <td>
+                      <input
+                        ref={(input) => {
+                          inputRefs.current[satellite.id] = input;
+                        }}
+                        value={satellite.name}
+                        onChange={(event) =>
+                          updateSatellite(satellite.id, { name: event.target.value })
+                        }
+                      />
+                    </td>
+                    <td>
+                      <select
+                        value={satellite.orbitType}
+                        onChange={(event) =>
+                          updateSatellite(satellite.id, {
+                            orbitType: event.target.value as OrbitType,
+                          })
+                        }
+                      >
+                        {orbitTypes.map((orbitType) => (
+                          <option key={orbitType} value={orbitType}>
+                            {orbitType}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    {numericFields.map((field) => (
+                      <td key={field}>
+                        <input
+                          type="number"
+                          step={field === "eccentricity" ? "0.01" : "1"}
+                          value={satellite[field]}
+                          onChange={handleNumericChange(satellite, field)}
+                        />
+                      </td>
+                    ))}
+                    <td>
+                      <select
+                        value={satellite.status}
+                        onChange={(event) =>
+                          updateSatellite(satellite.id, {
+                            status: event.target.value as SatelliteStatus,
+                          })
+                        }
+                      >
+                        {statuses.map((status) => (
+                          <option key={status} value={status}>
+                            {status}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDraftSatellites((currentSatellites) =>
+                            currentSatellites.filter((candidate) => candidate.id !== satellite.id),
+                          )
+                        }
+                      >
+                        Удалить
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : null}
+    </section>
+  );
+}
