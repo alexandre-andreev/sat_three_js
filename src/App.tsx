@@ -16,7 +16,7 @@ export default function App() {
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [isSatellitePanelVisible, setIsSatellitePanelVisible] = useState(false);
   const [isGroupPanelVisible, setIsGroupPanelVisible] = useState(false);
-  const [isHelpVisible, setIsHelpVisible] = useState(false);
+  const [isHelpVisible, setIsHelpVisible] = useState(true);
   const [areOrbitsVisible, setAreOrbitsVisible] = useState(false);
   const selectedSatellite = useMemo(
     () => satellites.find((satellite) => satellite.id === selectedSatelliteId) ?? null,
@@ -153,8 +153,8 @@ export default function App() {
         }}
       />
       {isHelpVisible ? (
-        <div className="help-backdrop" role="presentation" onClick={() => setIsHelpVisible(false)}>
-          <section className="help-dialog" role="dialog" aria-modal="true" aria-labelledby="help-title" onClick={(event) => event.stopPropagation()}>
+        <div className="help-backdrop" role="presentation">
+          <section className="help-dialog" role="dialog" aria-modal="false" aria-labelledby="help-title">
             <div className="help-header">
               <h2 id="help-title">О программе</h2>
               <button type="button" onClick={() => setIsHelpVisible(false)} aria-label="Закрыть справку">
@@ -166,9 +166,14 @@ export default function App() {
               орбиты, движение спутников, параметры выбранного аппарата и карту
               подспутниковой точки.
             </p>
+            <p>
+              Для включения и отключения элементов сцены используйте панель с
+              кнопками в левом верхнем углу экрана.
+            </p>
+            <p>Для управления сценой используйте мышь.</p>
             <ul>
-              <li>Мышь: вращение сцены в общем обзоре.</li>
               <li>Колесо мыши: приближение и отдаление.</li>
+              <li>Мышь влево-вправо-вперед-назад: вращение сцены в общем обзоре.</li>
               <li>Клик по спутнику: выбор аппарата.</li>
               <li>Клик мимо объектов: сброс выбора.</li>
               <li>В панели спутника доступны режимы камер и карта трассы.</li>

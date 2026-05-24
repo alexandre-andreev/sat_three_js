@@ -426,21 +426,23 @@ h1 {
   position: absolute;
   inset: 0;
   z-index: 8;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  background: rgba(2, 6, 23, 0.42);
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 14px;
+  pointer-events: none;
 }
 
 .help-dialog {
-  width: min(520px, 100%);
+  width: min(420px, calc(100vw - 86px));
   border: 1px solid rgba(148, 163, 184, 0.24);
   border-radius: 8px;
-  padding: 18px;
+  padding: 14px;
   color: #dbeafe;
   background: rgba(12, 18, 32, 0.94);
   box-shadow: 0 24px 90px rgba(0, 0, 0, 0.5);
   backdrop-filter: blur(18px);
+  pointer-events: auto;
 }
 
 .help-header {
@@ -472,10 +474,10 @@ h1 {
 
 .help-dialog p,
 .help-dialog ul {
-  margin: 14px 0 0;
+  margin: 12px 0 0;
   color: #cbd5e1;
-  font-size: 0.92rem;
-  line-height: 1.55;
+  font-size: 0.82rem;
+  line-height: 1.45;
 }
 
 .help-dialog ul {
@@ -614,6 +616,14 @@ h1 {
     left: 12px;
     bottom: 12px;
     width: calc(100vw - 24px);
+  }
+
+  .help-backdrop {
+    padding: 12px;
+  }
+
+  .help-dialog {
+    width: calc(100vw - 76px);
   }
 
   .info-panel dl div {

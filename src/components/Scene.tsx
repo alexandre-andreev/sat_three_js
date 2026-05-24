@@ -33,7 +33,7 @@ export function Scene({
   return (
     <Canvas
       className="scene-canvas"
-      camera={{ position: [0, 3.6, 16.5], fov: 58, near: 0.01, far: 120 }}
+      camera={{ position: [0, 2.4, 11], fov: 58, near: 0.01, far: 120 }}
       dpr={[1, 2]}
       gl={{ antialias: true }}
       onPointerMissed={() => onSelectSatellite(null)}
