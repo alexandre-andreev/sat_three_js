@@ -22,15 +22,21 @@ const satelliteColors: Record<SatelliteData["status"], string> = {
 
 const satelliteVisualScale = 0.5;
 const modelUrls: Record<SatelliteData["orbitType"], string> = {
-  LEO: fermiModelUrl,
+  LEO: chandraModelUrl,
   MEO: landsatModelUrl,
-  GEO: chandraModelUrl,
+  GEO: fermiModelUrl,
 };
 
 const modelTargets: Record<SatelliteData["orbitType"], number> = {
-  LEO: 0.32,
+  LEO: 0.51,
   MEO: 0.42,
-  GEO: 0.51,
+  GEO: 0.32,
+};
+
+const modelRotations: Record<SatelliteData["orbitType"], [number, number, number]> = {
+  LEO: [0, Math.PI * 1.5, 0],
+  MEO: [0, Math.PI / 2, 0],
+  GEO: [0, Math.PI / 2, 0],
 };
 
 type SatelliteBodyProps = Pick<SatelliteData, "orbitType"> & {
@@ -49,7 +55,7 @@ function SatelliteBody({ orbitType, isSelected }: SatelliteBodyProps) {
   }, [model, orbitType]);
 
   return (
-    <group scale={scale} rotation={[0, Math.PI / 2, 0]}>
+    <group scale={scale} rotation={modelRotations[orbitType]}>
       <primitive object={model} />
       {isSelected ? <pointLight color="#60a5fa" intensity={0.45} distance={0.8} /> : null}
     </group>
