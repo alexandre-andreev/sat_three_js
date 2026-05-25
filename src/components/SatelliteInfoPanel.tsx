@@ -119,7 +119,7 @@ export function SatelliteInfoPanel({
           </dd>
         </div>
         <div>
-          <dt>Высота</dt>
+          <dt>{satellite.eccentricity > 0 ? "Высота / БПО" : "Высота"}</dt>
           <dd>
             {altitudeDetails ? formatKm(altitudeDetails.currentAltitudeKm) : formatKm(satellite.altitudeKm)} км
             {satellite.eccentricity > 0 && altitudeDetails ? (

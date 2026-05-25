@@ -32,6 +32,10 @@ function normalizeLongitude(degrees: number): number {
   return ((((degrees + 180) % 360) + 360) % 360) - 180;
 }
 
+function isGeostationary(satellite: SatelliteData): boolean {
+  return satellite.orbitType === "GEO";
+}
+
 export function getPerigeeAltitudeKm(satellite: SatelliteData): number {
   return (
     (getOrbitRadius(satellite.altitudeKm) * (1 - satellite.eccentricity) -
@@ -115,6 +119,13 @@ export function getSubSatellitePoint(
   satellite: SatelliteData,
   elapsedSeconds: number,
 ): GeoPoint {
+  if (isGeostationary(satellite)) {
+    return {
+      latitude: 0,
+      longitude: normalizeLongitude(satellite.phaseDeg),
+    };
+  }
+
   const [x, y, z] = getSatellitePosition(satellite, elapsedSeconds);
   const radius = Math.hypot(x, y, z);
 
@@ -133,11 +144,14 @@ export function getSubSatellitePoint(
 
 export function getGroundTrackGeoPoints(
   satellite: SatelliteData,
-  segments = 180,
+  segmentsPerOrbit = 90,
+  orbitCount = 2,
 ): GeoPoint[] {
+  const segments = segmentsPerOrbit * orbitCount;
+
   return Array.from({ length: segments + 1 }, (_, index) => {
     const progress = index / segments;
-    const elapsedSeconds = (satellite.periodMin * 60 * progress) / TIME_SCALE;
+    const elapsedSeconds = (satellite.periodMin * 60 * progress * orbitCount) / TIME_SCALE;
 
     return getSubSatellitePoint(satellite, elapsedSeconds);
   });

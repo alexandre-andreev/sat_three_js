@@ -1,9 +1,13 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import App from "./App";
 
 vi.mock("./components/Scene", () => ({
-  Scene: () => <div data-testid="scene" />,
+  Scene: ({ onSelectSatellite }: { onSelectSatellite: (satellite: { id: string }) => void }) => (
+    <button type="button" data-testid="scene" onClick={() => onSelectSatellite({ id: "leo-1" })}>
+      Scene
+    </button>
+  ),
 }));
 
 describe("App", () => {
@@ -27,5 +31,13 @@ describe("App", () => {
     render(<App />);
 
     expect(screen.queryByText("Спутник не выбран")).not.toBeInTheDocument();
+  });
+
+  it("opens satellite info when a satellite is selected", () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByTestId("scene"));
+
+    expect(screen.getByRole("heading", { name: "LEO-1" })).toBeInTheDocument();
   });
 });

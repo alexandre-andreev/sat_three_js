@@ -2,9 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import earthDayUrl from "../assets/earth-day.jpg";
 import type { GeoPoint } from "../utils/orbit";
 import {
-  getGroundTrackGeoPoints,
   getSimulationElapsedSeconds,
   getSubSatellitePoint,
+  TIME_SCALE,
 } from "../utils/orbit";
 import type { SatelliteData } from "../types/satellite";
 
@@ -23,28 +23,72 @@ function projectPoint({ latitude, longitude }: GeoPoint) {
   };
 }
 
-function buildTrackPath(points: GeoPoint[]) {
-  return points
-    .map((point, index) => {
-      const { x, y } = projectPoint(point);
-      return `${index === 0 ? "M" : "L"} ${x.toFixed(1)} ${y.toFixed(1)}`;
-    })
-    .join(" ");
+function buildTrackPaths(points: GeoPoint[]) {
+  return points.reduce<string[]>((paths, point, index) => {
+    const previousPoint = points[index - 1];
+    const startsNewPath =
+      index === 0 ||
+      (previousPoint && Math.abs(point.longitude - previousPoint.longitude) > 180);
+    const command = startsNewPath ? "M" : "L";
+    const { x, y } = projectPoint(point);
+
+    if (startsNewPath) {
+      paths.push("");
+    }
+
+    paths[paths.length - 1] = `${paths[paths.length - 1]} ${command} ${x.toFixed(1)} ${y.toFixed(
+      1,
+    )}`;
+    return paths;
+  }, []);
+}
+
+function buildTrackPathElements(points: GeoPoint[]) {
+  return buildTrackPaths(points)
+    .map((path) => path.trim())
+    .filter(Boolean);
 }
 
 export function GroundMapPanel({ satellite, onClose }: GroundMapPanelProps) {
   const [elapsedSeconds, setElapsedSeconds] = useState(getSimulationElapsedSeconds);
-  const trackPoints = useMemo(() => getGroundTrackGeoPoints(satellite), [satellite]);
-  const trackPath = useMemo(() => buildTrackPath(trackPoints), [trackPoints]);
+  const [trackPoints, setTrackPoints] = useState<GeoPoint[]>([]);
+  const trackPaths = useMemo(() => buildTrackPathElements(trackPoints), [trackPoints]);
   const currentPoint = getSubSatellitePoint(satellite, elapsedSeconds);
   const projectedCurrentPoint = projectPoint(currentPoint);
   const equatorY = projectPoint({ latitude: 0, longitude: 0 }).y;
 
   useEffect(() => {
     let animationFrame = 0;
+    const startSeconds = getSimulationElapsedSeconds();
+    const orbitSeconds = (satellite.periodMin * 60) / TIME_SCALE;
+    let previousOrbitIndex = 0;
+    setElapsedSeconds(startSeconds);
+    setTrackPoints([getSubSatellitePoint(satellite, startSeconds)]);
 
     const tick = () => {
-      setElapsedSeconds(getSimulationElapsedSeconds());
+      const nextElapsedSeconds = getSimulationElapsedSeconds();
+      const orbitIndex = Math.floor((nextElapsedSeconds - startSeconds) / orbitSeconds);
+      const nextPoint = getSubSatellitePoint(satellite, nextElapsedSeconds);
+
+      setElapsedSeconds(nextElapsedSeconds);
+      setTrackPoints((currentPoints) => {
+        if (orbitIndex !== previousOrbitIndex) {
+          previousOrbitIndex = orbitIndex;
+          return [nextPoint];
+        }
+
+        const lastPoint = currentPoints[currentPoints.length - 1];
+
+        if (
+          lastPoint &&
+          Math.abs(lastPoint.latitude - nextPoint.latitude) < 0.05 &&
+          Math.abs(lastPoint.longitude - nextPoint.longitude) < 0.05
+        ) {
+          return currentPoints;
+        }
+
+        return [...currentPoints, nextPoint].slice(-240);
+      });
       animationFrame = requestAnimationFrame(tick);
     };
 
@@ -104,7 +148,9 @@ export function GroundMapPanel({ satellite, onClose }: GroundMapPanelProps) {
             </g>
           );
         })}
-        <path d={trackPath} className="map-track" />
+        {trackPaths.map((trackPath, index) => (
+          <path key={`${satellite.id}-track-${index}`} d={trackPath} className="map-track" />
+        ))}
         <circle
           cx={projectedCurrentPoint.x}
           cy={projectedCurrentPoint.y}

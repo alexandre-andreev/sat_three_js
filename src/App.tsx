@@ -57,6 +57,14 @@ export default function App() {
     }
   }, [selectedSatellite, selectedSatelliteId]);
 
+  const handleSelectSatellite = (satellite: SatelliteData | null) => {
+    setSelectedSatelliteId(satellite?.id ?? null);
+
+    if (satellite) {
+      setIsSatellitePanelVisible(true);
+    }
+  };
+
   return (
     <main className="app-shell">
       <Scene
@@ -64,7 +72,7 @@ export default function App() {
         selectedSatelliteId={selectedSatelliteId}
         cameraMode={cameraMode}
         areOrbitsVisible={areOrbitsVisible}
-        onSelectSatellite={(satellite) => setSelectedSatelliteId(satellite?.id ?? null)}
+        onSelectSatellite={handleSelectSatellite}
       />
       <nav className="tool-bar" aria-label="Панель инструментов">
         <button

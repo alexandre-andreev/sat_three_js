@@ -132,7 +132,7 @@ export function ConstellationEditor({
                 <tr>
                   <th>Название</th>
                   <th>Тип</th>
-                  <th>Высота</th>
+                  <th>Высота / БПО</th>
                   <th>e</th>
                   <th>ω</th>
                   <th>i</th>

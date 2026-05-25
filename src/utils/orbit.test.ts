@@ -109,10 +109,19 @@ describe("orbit utilities", () => {
     expect(point.longitude).toBeLessThanOrEqual(180);
   });
 
-  it("builds a complete earth-fixed ground track in geographic coordinates", () => {
+  it("keeps GEO satellites over a fixed sub-satellite point", () => {
+    const satellite = satellites.find((candidate) => candidate.id === "geo-1")!;
+    const firstPoint = getSubSatellitePoint(satellite, 0);
+    const laterPoint = getSubSatellitePoint(satellite, 5_000);
+
+    expect(laterPoint.latitude).toBeCloseTo(firstPoint.latitude);
+    expect(laterPoint.longitude).toBeCloseTo(firstPoint.longitude);
+  });
+
+  it("builds two earth-fixed ground track orbits in geographic coordinates", () => {
     const points = getGroundTrackGeoPoints(satellites[0], 12);
 
-    expect(points).toHaveLength(13);
+    expect(points).toHaveLength(25);
     expect(points[0].longitude).not.toBeCloseTo(points[points.length - 1].longitude);
     points.forEach((point) => {
       expect(point.latitude).toBeGreaterThanOrEqual(-90);
