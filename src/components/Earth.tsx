@@ -1,18 +1,20 @@
-import { useFrame, useLoader } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useFrame, useLoader, useThree } from "@react-three/fiber";
+import { useEffect, useMemo, useRef } from "react";
 import {
   AdditiveBlending,
   BackSide,
   Color,
   GLSL1,
+  LinearMipmapLinearFilter,
   Mesh,
   ShaderMaterial,
+  SRGBColorSpace,
   type Texture,
   TextureLoader,
   Vector3,
 } from "three";
 import earthDayUrl from "../assets/earth-day.jpg";
-import earthNightUrl from "../assets/earth-night.png";
+import earthNightUrl from "../assets/earth-night.jpg";
 import {
   EARTH_RADIUS,
   EARTH_ROTATION_OFFSET,
@@ -115,8 +117,17 @@ function createAtmosphereMaterial(): ShaderMaterial {
   });
 }
 
+function configureEarthTexture(texture: Texture, maxAnisotropy: number) {
+  texture.colorSpace = SRGBColorSpace;
+  texture.generateMipmaps = true;
+  texture.minFilter = LinearMipmapLinearFilter;
+  texture.anisotropy = Math.min(maxAnisotropy, 8);
+  texture.needsUpdate = true;
+}
+
 export function Earth({ sunPosition }: EarthProps) {
   const [dayMap, nightMap] = useLoader(TextureLoader, [earthDayUrl, earthNightUrl]);
+  const { gl } = useThree();
   const sunDirection = useMemo(
     () => new Vector3(...sunPosition).normalize(),
     [sunPosition],
@@ -127,6 +138,12 @@ export function Earth({ sunPosition }: EarthProps) {
   );
   const atmosphereMaterial = useMemo(() => createAtmosphereMaterial(), []);
   const earthRef = useRef<Mesh>(null);
+
+  useEffect(() => {
+    const maxAnisotropy = gl.capabilities.getMaxAnisotropy();
+    configureEarthTexture(dayMap, maxAnisotropy);
+    configureEarthTexture(nightMap, maxAnisotropy);
+  }, [dayMap, gl, nightMap]);
 
   useFrame((_, delta) => {
     if (earthRef.current) {

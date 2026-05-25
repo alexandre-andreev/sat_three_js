@@ -100,6 +100,12 @@ src/
     orbit.test.ts                 Тесты орбитальной логики
 ```
 
+## Атрибуция ассетов
+
+Текстуры Земли `src/assets/earth-day.jpg` и `src/assets/earth-night.jpg`
+используют 8K Earth Day/Night Map от Solar System Scope, опубликованные под
+лицензией CC BY 4.0: https://www.solarsystemscope.com/textures/
+
 ## Как вносить изменения
 
 1. Создайте ветку:
@@ -309,4 +315,3 @@ file --version
 ```
 
 Если slug не указан, here.now создаст новый сайт с новым URL.
-
