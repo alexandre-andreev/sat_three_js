@@ -21,6 +21,38 @@ type SceneProps = {
 
 type EBState = { hasError: boolean; message: string };
 
+function LightVersionLink() {
+  return (
+    <a className="webgl-error-link" href="/light.html">
+      Открыть легкую версию
+    </a>
+  );
+}
+
+function WebGLUnavailableMessage({ detail }: { detail: string }) {
+  return (
+    <div className="webgl-error">
+      <p>3D-сцена недоступна в этом браузере.</p>
+      <p className="webgl-error-detail">{detail}</p>
+      <LightVersionLink />
+    </div>
+  );
+}
+
+function canCreateWebGLContext(): boolean {
+  try {
+    const canvas = document.createElement("canvas");
+    const context =
+      canvas.getContext("webgl2", { failIfMajorPerformanceCaveat: false }) ??
+      canvas.getContext("webgl", { failIfMajorPerformanceCaveat: false }) ??
+      canvas.getContext("experimental-webgl", { failIfMajorPerformanceCaveat: false });
+
+    return Boolean(context);
+  } catch {
+    return false;
+  }
+}
+
 class SceneErrorBoundary extends Component<{ children: ReactNode }, EBState> {
   state: EBState = { hasError: false, message: "" };
 
@@ -37,6 +69,7 @@ class SceneErrorBoundary extends Component<{ children: ReactNode }, EBState> {
         <div className="webgl-error">
           <p>3D-сцена недоступна.</p>
           <p className="webgl-error-detail">{this.state.message}</p>
+          <LightVersionLink />
         </div>
       );
     }
@@ -104,14 +137,22 @@ export function Scene({
     satellites.find((s) => s.id === selectedSatelliteId) ?? null;
   const [contextLost, setContextLost] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [isWebGLAvailable, setIsWebGLAvailable] = useState(() => canCreateWebGLContext());
   const handleContextLost = useCallback(() => setContextLost(true), []);
+
+  useEffect(() => {
+    setIsWebGLAvailable(canCreateWebGLContext());
+  }, []);
+
+  if (!isWebGLAvailable) {
+    return (
+      <WebGLUnavailableMessage detail="WebGL не удалось запустить. Обычно это связано с драйвером GPU, отключенным аппаратным ускорением или неподдерживаемым браузером. Легкая версия работает без WebGL." />
+    );
+  }
 
   if (contextLost) {
     return (
-      <div className="webgl-error">
-        <p>3D-сцена потеряла контекст WebGL.</p>
-        <p className="webgl-error-detail">Обновите страницу.</p>
-      </div>
+      <WebGLUnavailableMessage detail="3D-сцена потеряла контекст WebGL. Это часто связано с драйвером GPU. Легкая версия работает без WebGL." />
     );
   }
 

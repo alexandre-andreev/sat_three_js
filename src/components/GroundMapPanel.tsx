@@ -4,6 +4,7 @@ import type { GeoPoint } from "../utils/orbit";
 import {
   getSimulationElapsedSeconds,
   getSubSatellitePoint,
+  getOrbitalPeriodMin,
   TIME_SCALE,
 } from "../utils/orbit";
 import type { SatelliteData } from "../types/satellite";
@@ -60,7 +61,7 @@ export function GroundMapPanel({ satellite, onClose }: GroundMapPanelProps) {
   useEffect(() => {
     let animationFrame = 0;
     const startSeconds = getSimulationElapsedSeconds();
-    const orbitSeconds = (satellite.periodMin * 60) / TIME_SCALE;
+    const orbitSeconds = (getOrbitalPeriodMin(satellite) * 60) / TIME_SCALE;
     let previousOrbitIndex = 0;
     setElapsedSeconds(startSeconds);
     setTrackPoints([getSubSatellitePoint(satellite, startSeconds)]);
@@ -95,7 +96,7 @@ export function GroundMapPanel({ satellite, onClose }: GroundMapPanelProps) {
     tick();
 
     return () => cancelAnimationFrame(animationFrame);
-  }, [satellite.id]);
+  }, [satellite]);
 
   return (
     <section className="ground-map-panel" aria-label="Плоская карта подспутниковой точки">

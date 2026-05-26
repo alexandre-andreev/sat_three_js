@@ -10,6 +10,7 @@ import {
   getOrbitAngle,
   getOrbitPathPoints,
   getOrbitRadius,
+  getOrbitalPeriodMin,
   getOrbitSummary,
   getPerigeeAltitudeKm,
   getSatellitePosition,
@@ -54,6 +55,14 @@ describe("orbit utilities", () => {
   it("computes a time-scaled orbit angle", () => {
     expect(getOrbitAngle(0, 100)).toBe(0);
     expect(getOrbitAngle(150, 100)).toBeCloseTo(Math.PI);
+  });
+
+  it("derives orbital period from the orbit radius", () => {
+    expect(getOrbitalPeriodMin(satellites[0])).toBeCloseTo(95.5, 1);
+    expect(getOrbitalPeriodMin(satellites.find((candidate) => candidate.id === "geo-1")!)).toBeCloseTo(
+      1_435.7,
+      1,
+    );
   });
 
   it("places the satellite on its scaled orbit radius", () => {

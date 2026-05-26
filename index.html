@@ -4,6 +4,27 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Satellite Earth 3D</title>
+    <script>
+      (function () {
+        if (window.location.pathname !== "/" && window.location.pathname !== "/index.html") {
+          return;
+        }
+
+        try {
+          var canvas = document.createElement("canvas");
+          var hasWebGL =
+            canvas.getContext("webgl2", { failIfMajorPerformanceCaveat: false }) ||
+            canvas.getContext("webgl", { failIfMajorPerformanceCaveat: false }) ||
+            canvas.getContext("experimental-webgl", { failIfMajorPerformanceCaveat: false });
+
+          if (!hasWebGL) {
+            window.location.replace("/light.html");
+          }
+        } catch (error) {
+          window.location.replace("/light.html");
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

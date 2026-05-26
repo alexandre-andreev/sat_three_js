@@ -1,6 +1,7 @@
 import type { ChangeEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import type { OrbitType, SatelliteData, SatelliteStatus } from "../types/satellite";
+import { GEO_ALTITUDE_KM } from "../utils/orbit";
 
 type ConstellationEditorProps = {
   satellites: SatelliteData[];
@@ -18,7 +19,6 @@ const numericFields = [
   "eccentricity",
   "argumentOfPerigeeDeg",
   "inclinationDeg",
-  "periodMin",
   "phaseDeg",
 ] as const;
 
@@ -33,20 +33,30 @@ function createSatellite(index: number): SatelliteData {
     eccentricity: 0,
     argumentOfPerigeeDeg: 0,
     inclinationDeg: 55,
-    periodMin: 100,
     phaseDeg: 0,
     status: "active",
   };
 }
 
 function clampSatellite(satellite: SatelliteData): SatelliteData {
-  return {
+  const clampedSatellite = {
     ...satellite,
     altitudeKm: Math.max(160, satellite.altitudeKm),
     eccentricity: Math.min(0.75, Math.max(0, satellite.eccentricity)),
-    periodMin: Math.max(1, satellite.periodMin),
     inclinationDeg: Math.min(180, Math.max(0, satellite.inclinationDeg)),
   };
+
+  if (clampedSatellite.orbitType === "GEO") {
+    return {
+      ...clampedSatellite,
+      altitudeKm: GEO_ALTITUDE_KM,
+      eccentricity: 0,
+      argumentOfPerigeeDeg: 0,
+      inclinationDeg: 0,
+    };
+  }
+
+  return clampedSatellite;
 }
 
 export function ConstellationEditor({
@@ -81,11 +91,11 @@ export function ConstellationEditor({
   }, [draftSatellites]);
 
   const updateSatellite = (id: string, patch: Partial<SatelliteData>) => {
-    setDraftSatellites((currentSatellites) =>
-      currentSatellites.map((satellite) =>
-        satellite.id === id ? clampSatellite({ ...satellite, ...patch }) : satellite,
-      ),
+    const nextSatellites = draftSatellites.map((satellite) =>
+      satellite.id === id ? clampSatellite({ ...satellite, ...patch }) : satellite,
     );
+    setDraftSatellites(nextSatellites);
+    onChange(nextSatellites);
   };
 
   const handleNumericChange =
@@ -106,9 +116,11 @@ export function ConstellationEditor({
               type="button"
               onClick={() => {
                 const satellite = createSatellite(draftSatellites.length + 1);
+                const nextSatellites = [...draftSatellites, satellite];
                 pendingFocusId.current = satellite.id;
                 setNewSatelliteIds((currentIds) => new Set([...currentIds, satellite.id]));
-                setDraftSatellites((currentSatellites) => [...currentSatellites, satellite]);
+                setDraftSatellites(nextSatellites);
+                onChange(nextSatellites);
               }}
             >
               Добавить спутник
@@ -136,8 +148,7 @@ export function ConstellationEditor({
                   <th>e</th>
                   <th>ω</th>
                   <th>i</th>
-                  <th>Период</th>
-                  <th>Фаза</th>
+                  <th>Фаза / точка</th>
                   <th>Статус</th>
                   <th />
                 </tr>
@@ -175,16 +186,27 @@ export function ConstellationEditor({
                         ))}
                       </select>
                     </td>
-                    {numericFields.map((field) => (
+                    {numericFields.map((field) => {
+                      const isGeoAutoField =
+                        satellite.orbitType === "GEO" && field !== "phaseDeg";
+
+                      return (
                       <td key={field}>
                         <input
                           type="number"
                           step={field === "eccentricity" ? "0.01" : "1"}
                           value={satellite[field]}
+                          disabled={isGeoAutoField}
+                          aria-label={
+                            satellite.orbitType === "GEO" && field === "phaseDeg"
+                              ? "Долгота точки стояния"
+                              : undefined
+                          }
                           onChange={handleNumericChange(satellite, field)}
                         />
                       </td>
-                    ))}
+                      );
+                    })}
                     <td>
                       <select
                         value={satellite.status}
@@ -204,11 +226,13 @@ export function ConstellationEditor({
                     <td>
                       <button
                         type="button"
-                        onClick={() =>
-                          setDraftSatellites((currentSatellites) =>
-                            currentSatellites.filter((candidate) => candidate.id !== satellite.id),
-                          )
-                        }
+                        onClick={() => {
+                          const nextSatellites = draftSatellites.filter(
+                            (candidate) => candidate.id !== satellite.id,
+                          );
+                          setDraftSatellites(nextSatellites);
+                          onChange(nextSatellites);
+                        }}
                       >
                         Удалить
                       </button>

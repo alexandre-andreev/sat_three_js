@@ -10,7 +10,6 @@ export type SatelliteData = {
   eccentricity: number;
   argumentOfPerigeeDeg: number;
   inclinationDeg: number;
-  periodMin: number;
   phaseDeg: number;
   status: SatelliteStatus;
 };

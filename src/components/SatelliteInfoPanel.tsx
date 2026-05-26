@@ -4,6 +4,7 @@ import type { SatelliteData } from "../types/satellite";
 import {
   getApogeeAltitudeKm,
   getCurrentAltitudeKm,
+  getOrbitalPeriodMin,
   getPerigeeAltitudeKm,
   getSimulationElapsedSeconds,
 } from "../utils/orbit";
@@ -11,6 +12,7 @@ import {
 type SatelliteInfoPanelProps = {
   satellite: SatelliteData | null;
   cameraMode: CameraMode;
+  isLightMode?: boolean;
   isGroundMapVisible: boolean;
   onCameraModeChange: (mode: CameraMode) => void;
   onToggleGroundMap: () => void;
@@ -34,6 +36,7 @@ function formatKm(value: number) {
 export function SatelliteInfoPanel({
   satellite,
   cameraMode,
+  isLightMode = false,
   isGroundMapVisible,
   onCameraModeChange,
   onToggleGroundMap,
@@ -72,6 +75,7 @@ export function SatelliteInfoPanel({
       apogeeKm,
     };
   }, [elapsedSeconds, satellite]);
+  const periodMin = satellite ? getOrbitalPeriodMin(satellite) : 0;
 
   if (!satellite) {
     return (
@@ -85,29 +89,31 @@ export function SatelliteInfoPanel({
   return (
     <section className="info-panel" aria-label="Информация о спутнике">
       <h2>{satellite.name}</h2>
-      <div className="camera-mode-controls" aria-label="Режим камеры">
-        <button
-          className={cameraMode === "overview" ? "is-active" : ""}
-          type="button"
-          onClick={() => onCameraModeChange("overview")}
-        >
-          Общий обзор
-        </button>
-        <button
-          className={cameraMode === "follow" ? "is-active" : ""}
-          type="button"
-          onClick={() => onCameraModeChange("follow")}
-        >
-          Вид со стороны спутника
-        </button>
-        <button
-          className={cameraMode === "satellite" ? "is-active" : ""}
-          type="button"
-          onClick={() => onCameraModeChange("satellite")}
-        >
-          Вид со спутника
-        </button>
-      </div>
+      {isLightMode ? null : (
+        <div className="camera-mode-controls" aria-label="Режим камеры">
+          <button
+            className={cameraMode === "overview" ? "is-active" : ""}
+            type="button"
+            onClick={() => onCameraModeChange("overview")}
+          >
+            Общий обзор
+          </button>
+          <button
+            className={cameraMode === "follow" ? "is-active" : ""}
+            type="button"
+            onClick={() => onCameraModeChange("follow")}
+          >
+            Вид со стороны спутника
+          </button>
+          <button
+            className={cameraMode === "satellite" ? "is-active" : ""}
+            type="button"
+            onClick={() => onCameraModeChange("satellite")}
+          >
+            Вид со спутника
+          </button>
+        </div>
+      )}
       <button className="map-toggle-button" type="button" onClick={onToggleGroundMap}>
         {isGroundMapVisible ? "Скрыть карту" : "Показать карту"}
       </button>
@@ -139,10 +145,10 @@ export function SatelliteInfoPanel({
         </div>
         <div>
           <dt>Период</dt>
-          <dd>{satellite.periodMin.toLocaleString("ru-RU")} мин</dd>
+          <dd>{Math.round(periodMin).toLocaleString("ru-RU")} мин</dd>
         </div>
         <div>
-          <dt>Точка / фаза</dt>
+          <dt>{satellite.orbitType === "GEO" ? "Долгота точки стояния" : "Точка / фаза"}</dt>
           <dd>{satellite.phaseDeg}°</dd>
         </div>
         <div>

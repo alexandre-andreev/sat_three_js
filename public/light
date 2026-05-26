@@ -1,0 +1,739 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Satellite Earth Light</title>
+    <style>
+      :root {
+        color: #eff6ff;
+        background: #02040a;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background: #02040a;
+      }
+
+      .app {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+
+      svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+      }
+
+      .panel {
+        position: absolute;
+        top: 14px;
+        left: 14px;
+        width: min(300px, calc(100vw - 28px));
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        border-radius: 8px;
+        padding: 10px;
+        background: rgba(12, 18, 32, 0.84);
+        box-shadow: 0 18px 64px rgba(0, 0, 0, 0.34);
+      }
+
+      .panel h1 {
+        margin: 0 0 10px;
+        color: #ffffff;
+        font-size: 1.25rem;
+        line-height: 1.1;
+      }
+
+      .summary {
+        display: grid;
+        gap: 6px;
+      }
+
+      .row {
+        display: flex;
+        justify-content: space-between;
+        gap: 14px;
+        border: 1px solid rgba(148, 163, 184, 0.2);
+        border-radius: 8px;
+        padding: 8px 10px;
+        background: rgba(15, 23, 42, 0.76);
+      }
+
+      .row span {
+        color: #cbd5e1;
+        font-size: 0.78rem;
+        font-weight: 700;
+      }
+
+      .row strong {
+        color: #ffffff;
+      }
+
+      .link {
+        display: block;
+        margin-top: 8px;
+        border: 1px solid rgba(103, 232, 249, 0.32);
+        border-radius: 8px;
+        padding: 8px 10px;
+        color: #cffafe;
+        background: rgba(8, 47, 73, 0.76);
+        font-size: 0.82rem;
+        font-weight: 800;
+        text-align: center;
+        text-decoration: none;
+      }
+
+      .badge {
+        position: absolute;
+        right: 14px;
+        top: 14px;
+        display: grid;
+        gap: 3px;
+        border: 1px solid rgba(103, 232, 249, 0.24);
+        border-radius: 8px;
+        padding: 8px 10px;
+        color: #cffafe;
+        background: rgba(8, 47, 73, 0.62);
+      }
+
+      .badge strong {
+        color: #ffffff;
+        font-size: 0.82rem;
+        line-height: 1;
+      }
+
+      .badge span {
+        color: #9fb3c8;
+        font-size: 0.68rem;
+        font-weight: 700;
+      }
+
+      .info {
+        position: absolute;
+        right: 14px;
+        bottom: 14px;
+        width: min(300px, calc(100vw - 28px));
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        border-radius: 8px;
+        padding: 12px;
+        color: #e2e8f0;
+        background: rgba(12, 18, 32, 0.84);
+        box-shadow: 0 18px 64px rgba(0, 0, 0, 0.34);
+      }
+
+      .info h2 {
+        margin: 0 0 8px;
+        color: #ffffff;
+        font-size: 1rem;
+      }
+
+      .info dl {
+        display: grid;
+        gap: 6px;
+        margin: 0;
+      }
+
+      .info div {
+        display: grid;
+        grid-template-columns: minmax(90px, 0.8fr) minmax(0, 1fr);
+        gap: 8px;
+        border-top: 1px solid rgba(148, 163, 184, 0.14);
+        padding-top: 6px;
+      }
+
+      .info dt {
+        color: #9fb3c8;
+        font-size: 0.72rem;
+      }
+
+      .info dd {
+        margin: 0;
+        color: #f8fafc;
+        font-size: 0.8rem;
+        font-weight: 700;
+        text-align: right;
+      }
+
+      .ground-map {
+        position: absolute;
+        left: 14px;
+        bottom: 14px;
+        display: none;
+        width: min(510px, calc(100vw - 28px));
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        border-radius: 8px;
+        padding: 10px;
+        color: #e2e8f0;
+        background: rgba(12, 18, 32, 0.84);
+        box-shadow: 0 18px 64px rgba(0, 0, 0, 0.34);
+      }
+
+      .ground-map.is-visible {
+        display: block;
+      }
+
+      .ground-map-header {
+        display: flex;
+        align-items: start;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 8px;
+      }
+
+      .ground-map h2 {
+        margin: 0;
+        color: #ffffff;
+        font-size: 0.95rem;
+      }
+
+      .ground-map p {
+        margin: 2px 0 0;
+        color: #9fb3c8;
+        font-size: 0.76rem;
+      }
+
+      .ground-map button {
+        border: 1px solid rgba(148, 163, 184, 0.24);
+        border-radius: 8px;
+        padding: 5px 8px;
+        color: #cbd5e1;
+        background: rgba(15, 23, 42, 0.72);
+        cursor: pointer;
+        font-size: 0.72rem;
+      }
+
+      .ground-map svg {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+
+      .map-grid {
+        stroke: rgba(226, 232, 240, 0.3);
+        stroke-width: 0.7;
+      }
+
+      .map-label {
+        fill: rgba(255, 255, 255, 0.9);
+        font-size: 9px;
+        font-weight: 700;
+        paint-order: stroke;
+        stroke: rgba(2, 6, 23, 0.86);
+        stroke-linejoin: round;
+        stroke-width: 3px;
+      }
+
+      .map-shade {
+        fill: rgba(2, 6, 23, 0.2);
+      }
+
+      .map-track {
+        fill: none;
+        stroke: #fb923c;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .map-current {
+        fill: #ffffff;
+        stroke: #f97316;
+        stroke-width: 2;
+      }
+
+      .ground-map-coordinates {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: 8px;
+        color: #dbeafe;
+        font-size: 0.76rem;
+        font-weight: 700;
+      }
+
+      .star {
+        fill: #ffffff;
+      }
+
+      .orbit {
+        fill: none;
+        stroke-width: 1.4;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        opacity: 0.48;
+      }
+
+      .earth-glow {
+        fill: rgba(56, 189, 248, 0.1);
+        stroke: rgba(103, 232, 249, 0.18);
+        stroke-width: 8;
+      }
+
+      .earth {
+        fill: #143f74;
+      }
+
+      .land {
+        fill: #b79b69;
+        opacity: 0.86;
+      }
+
+      .earth-shade {
+        fill: rgba(2, 6, 23, 0.24);
+      }
+
+      .axis {
+        stroke: rgba(226, 232, 240, 0.42);
+        stroke-width: 1.4;
+        stroke-dasharray: 5 6;
+      }
+
+      .rim {
+        fill: none;
+        stroke: rgba(226, 232, 240, 0.64);
+        stroke-width: 1.4;
+      }
+
+      .satellite {
+        cursor: pointer;
+      }
+
+      .hit {
+        fill: transparent;
+      }
+
+      .selected {
+        fill: none;
+        stroke: #60a5fa;
+        stroke-width: 2;
+      }
+
+      .panel-line {
+        stroke: #cbd5e1;
+        stroke-width: 2.4;
+        stroke-linecap: round;
+      }
+
+      @media (max-width: 760px) {
+        .panel,
+        .badge,
+        .info {
+          position: absolute;
+        }
+
+        .info {
+          left: auto;
+          right: 14px;
+          bottom: 14px;
+        }
+
+        .ground-map {
+          bottom: 180px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <svg id="scene" viewBox="0 0 1000 1000" role="img" aria-label="Легкая схема орбитальной группировки">
+        <defs>
+          <radialGradient id="space" cx="50%" cy="45%" r="68%">
+            <stop offset="0%" stop-color="#0f172a" />
+            <stop offset="100%" stop-color="#02040a" />
+          </radialGradient>
+          <clipPath id="earthClip">
+            <circle cx="500" cy="500" r="78" />
+          </clipPath>
+          <linearGradient id="shade" x1="18%" x2="88%" y1="28%" y2="72%">
+            <stop offset="0%" stop-color="rgba(255,255,255,0.2)" />
+            <stop offset="52%" stop-color="rgba(255,255,255,0)" />
+            <stop offset="100%" stop-color="rgba(2,6,23,0.45)" />
+          </linearGradient>
+          <pattern id="earthTexture" patternUnits="userSpaceOnUse" x="188" y="422" width="624" height="156">
+            <image id="earthTextureA" href="/assets/earth-day-gpFvjAck.jpg" x="0" y="0" width="312" height="156" preserveAspectRatio="none" />
+            <image id="earthTextureB" href="/assets/earth-day-gpFvjAck.jpg" x="312" y="0" width="312" height="156" preserveAspectRatio="none" />
+            <image id="earthTextureC" href="/assets/earth-day-gpFvjAck.jpg" x="624" y="0" width="312" height="156" preserveAspectRatio="none" />
+          </pattern>
+        </defs>
+        <rect width="1000" height="1000" fill="url(#space)" />
+        <g id="stars"></g>
+        <g id="zoomLayer" transform="translate(500 500) scale(2.5) translate(-500 -500)">
+          <g id="orbits"></g>
+          <circle cx="500" cy="500" r="82" class="earth-glow" />
+          <g clip-path="url(#earthClip)">
+            <circle cx="500" cy="500" r="78" fill="url(#earthTexture)" />
+            <rect x="422" y="422" width="156" height="156" fill="url(#shade)" />
+          </g>
+          <line x1="500" x2="500" y1="404" y2="596" class="axis" />
+          <circle cx="500" cy="500" r="78" class="rim" />
+          <g id="satellites"></g>
+        </g>
+      </svg>
+      <section class="panel" aria-label="Группировка спутников">
+        <h1>Группировка спутников</h1>
+        <div class="summary">
+          <div class="row"><span>Всего спутников</span><strong>9</strong></div>
+          <div class="row"><span>LEO</span><strong>4</strong></div>
+          <div class="row"><span>MEO</span><strong>3</strong></div>
+          <div class="row"><span>GEO</span><strong>2</strong></div>
+        </div>
+        <a class="link" href="/">Открыть 3D-версию</a>
+      </section>
+      <div class="badge"><strong>Light</strong><span id="zoomLabel">2D без WebGL · 2.5x</span></div>
+      <section id="groundMap" class="ground-map" aria-label="Карта трассы">
+        <div class="ground-map-header">
+          <div>
+            <h2>Карта трассы</h2>
+            <p id="mapSatelliteName">Спутник не выбран</p>
+          </div>
+          <button id="hideMap" type="button">Скрыть</button>
+        </div>
+        <svg viewBox="0 0 480 270" role="img" aria-label="Карта долготы и широты">
+          <defs>
+            <linearGradient id="mapOcean" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#0f3d72" />
+              <stop offset="100%" stop-color="#051b33" />
+            </linearGradient>
+          </defs>
+          <rect width="480" height="270" rx="6" fill="url(#mapOcean)" />
+          <image href="/assets/earth-day-gpFvjAck.jpg" x="0" y="0" width="480" height="270" preserveAspectRatio="none" opacity="0.82" />
+          <rect width="480" height="270" rx="6" class="map-shade" />
+          <g id="mapGrid"></g>
+          <g id="mapTracks"></g>
+          <circle id="mapCurrentPoint" cx="240" cy="135" r="4" class="map-current" />
+        </svg>
+        <div class="ground-map-coordinates">
+          <span id="mapLatitude">Широта 0.0°</span>
+          <span id="mapLongitude">Долгота 0.0°</span>
+        </div>
+      </section>
+      <section class="info" aria-label="Информация о спутнике">
+        <h2 id="satName">Спутник не выбран</h2>
+        <dl id="satDetails"></dl>
+      </section>
+    </main>
+    <script>
+      (function () {
+        "use strict";
+
+        var earthRadiusKm = 6371;
+        var earthRadiusScene = 1;
+        var timeScale = 20;
+        var speedMultiplier = 8;
+        var center = 500;
+        var orbitPadding = 72;
+        var zoom = 2.5;
+        var selectedId = null;
+        var satellites = [
+          ["leo-1", "LEO-1", "LEO", 550, 0, 0, 97, 0, "active"],
+          ["leo-2", "LEO-2", "LEO", 680, 0, 0, 51.6, 75, "active"],
+          ["leo-3", "LEO-3", "LEO", 820, 0, 0, 74, 150, "inactive"],
+          ["leo-4", "LEO-4", "LEO", 1200, 0, 0, 63, 240, "active"],
+          ["meo-1", "MEO-1", "MEO", 20200, 0.22, 24, 55, 35, "active"],
+          ["meo-2", "MEO-2", "MEO", 21150, 0.18, 118, 63, 160, "active"],
+          ["meo-3", "MEO-3", "MEO", 23222, 0.26, 282, 56, 285, "inactive"],
+          ["geo-1", "GEO-1", "GEO", 35786, 0, 0, 0, 25, "active"],
+          ["geo-2", "GEO-2", "GEO", 35786, 0, 0, 0, 155, "inactive"]
+        ].map(function (row) {
+          return {
+            id: row[0],
+            name: row[1],
+            orbitType: row[2],
+            altitudeKm: row[3],
+            eccentricity: row[4],
+            argumentOfPerigeeDeg: row[5],
+            inclinationDeg: row[6],
+            phaseDeg: row[7],
+            status: row[8]
+          };
+        });
+        var colors = { LEO: "#67e8f9", MEO: "#a7f3d0", GEO: "#f8d477" };
+        var satColors = { active: "#f8d477", inactive: "#94a3b8" };
+        var maxRadius = satellites.reduce(function (max, sat) {
+          return Math.max(max, orbitRadius(sat.altitudeKm) * (1 + sat.eccentricity));
+        }, earthRadiusScene);
+        var sceneScale = (center - orbitPadding) / maxRadius;
+        var svgNs = "http://www.w3.org/2000/svg";
+        var scene = document.getElementById("scene");
+        var stars = document.getElementById("stars");
+        var orbits = document.getElementById("orbits");
+        var sats = document.getElementById("satellites");
+        var zoomLayer = document.getElementById("zoomLayer");
+        var zoomLabel = document.getElementById("zoomLabel");
+        var groundMap = document.getElementById("groundMap");
+        var mapGrid = document.getElementById("mapGrid");
+        var mapTracks = document.getElementById("mapTracks");
+        var mapCurrentPoint = document.getElementById("mapCurrentPoint");
+        var mapLatitude = document.getElementById("mapLatitude");
+        var mapLongitude = document.getElementById("mapLongitude");
+
+        function createSvg(name, attrs) {
+          var node = document.createElementNS(svgNs, name);
+          Object.keys(attrs || {}).forEach(function (key) {
+            node.setAttribute(key, attrs[key]);
+          });
+          return node;
+        }
+
+        function radians(degrees) {
+          return (degrees * Math.PI) / 180;
+        }
+
+        function orbitRadius(altitudeKm) {
+          return earthRadiusScene + altitudeKm / earthRadiusKm;
+        }
+
+        function normalizeLongitude(degrees) {
+          return ((((degrees + 180) % 360) + 360) % 360) - 180;
+        }
+
+        function earthRotationAngle(seconds) {
+          return -0.35 + seconds * 0.035;
+        }
+
+        function periodMin(sat) {
+          var mu = 398600.4418;
+          var semiMajorKm = earthRadiusKm + sat.altitudeKm;
+          return (Math.PI * 2 * Math.sqrt(Math.pow(semiMajorKm, 3) / mu)) / 60;
+        }
+
+        function orbitAngle(seconds, sat) {
+          var periodSeconds = periodMin(sat) * 60;
+          return (((seconds * timeScale) % periodSeconds) / periodSeconds) * Math.PI * 2;
+        }
+
+        function position(sat, seconds) {
+          var semiMajor = orbitRadius(sat.altitudeKm);
+          var angle = orbitAngle(seconds, sat) + radians(sat.phaseDeg);
+          var radius = semiMajor;
+          if (sat.eccentricity !== 0) {
+            radius =
+              (semiMajor * (1 - sat.eccentricity * sat.eccentricity)) /
+              (1 + sat.eccentricity * Math.cos(angle));
+          }
+          var inclinedAngle = angle + radians(sat.argumentOfPerigeeDeg);
+          var inclination = radians(sat.inclinationDeg);
+          var x = Math.cos(inclinedAngle) * radius;
+          var orbitalZ = Math.sin(inclinedAngle) * radius;
+          var y = orbitalZ * Math.sin(inclination);
+          var z = orbitalZ * Math.cos(inclination);
+          return [x, y, z];
+        }
+
+        function project(pos) {
+          return {
+            x: center + pos[0] * sceneScale,
+            y: center + (pos[2] * 0.62 - pos[1] * 0.55) * sceneScale
+          };
+        }
+
+        function subSatellitePoint(sat, seconds) {
+          if (sat.orbitType === "GEO") {
+            return {
+              latitude: 0,
+              longitude: normalizeLongitude(sat.phaseDeg)
+            };
+          }
+
+          var pos = position(sat, seconds);
+          var radius = Math.hypot(pos[0], pos[1], pos[2]);
+          if (radius === 0) {
+            return { latitude: 0, longitude: 0 };
+          }
+
+          return {
+            latitude: (Math.asin(pos[1] / radius) * 180) / Math.PI,
+            longitude: normalizeLongitude(((Math.atan2(pos[2], pos[0]) - earthRotationAngle(seconds)) * 180) / Math.PI)
+          };
+        }
+
+        function projectMap(point) {
+          return {
+            x: ((point.longitude + 180) / 360) * 480,
+            y: ((90 - point.latitude) / 180) * 270
+          };
+        }
+
+        function pathForOrbit(sat) {
+          var segments = 144;
+          var path = "";
+          for (var i = 0; i <= segments; i += 1) {
+            var progress = i / segments;
+            var seconds = (periodMin(sat) * 60 * progress) / timeScale;
+            var p = project(position(sat, seconds));
+            path += (i === 0 ? "M " : " L ") + p.x.toFixed(1) + " " + p.y.toFixed(1);
+          }
+          return path;
+        }
+
+        function setZoom(nextZoom) {
+          zoom = Math.max(1, Math.min(7, nextZoom));
+          zoomLayer.setAttribute("transform", "translate(500 500) scale(" + zoom + ") translate(-500 -500)");
+          zoomLabel.textContent = "2D без WebGL · " + zoom.toFixed(1) + "x";
+        }
+
+        function showDetails(sat) {
+          selectedId = sat.id;
+          document.getElementById("satName").textContent = sat.name;
+          document.getElementById("mapSatelliteName").textContent = sat.name;
+          groundMap.classList.add("is-visible");
+          updateMap(sat, (performance.now() / 1000) * speedMultiplier);
+          document.getElementById("satDetails").innerHTML =
+            "<div><dt>Тип орбиты</dt><dd>" +
+            sat.orbitType +
+            "</dd></div><div><dt>Высота</dt><dd>" +
+            Math.round(sat.altitudeKm).toLocaleString("ru-RU") +
+            " км</dd></div><div><dt>Наклонение</dt><dd>" +
+            sat.inclinationDeg +
+            "°</dd></div><div><dt>Период</dt><dd>" +
+            Math.round(periodMin(sat)).toLocaleString("ru-RU") +
+            " мин</dd></div><div><dt>Фаза / точка</dt><dd>" +
+            sat.phaseDeg +
+            "°</dd></div><div><dt>Статус</dt><dd>" +
+            (sat.status === "active" ? "активен" : "неактивен") +
+            "</dd></div>";
+        }
+
+        function updateMapGrid() {
+          [-120, -60, 0, 60, 120].forEach(function (longitude) {
+            var p = projectMap({ latitude: 0, longitude: longitude });
+            mapGrid.appendChild(createSvg("line", { x1: p.x, x2: p.x, y1: 0, y2: 270, class: "map-grid" }));
+            mapGrid.appendChild(createSvg("text", { x: p.x + 4, y: 129, class: "map-label" })).textContent =
+              longitude + "°";
+          });
+          [-60, -30, 0, 30, 60].forEach(function (latitude) {
+            var p = projectMap({ latitude: latitude, longitude: 0 });
+            mapGrid.appendChild(createSvg("line", { x1: 0, x2: 480, y1: p.y, y2: p.y, class: "map-grid" }));
+            mapGrid.appendChild(createSvg("text", { x: 6, y: p.y - 4, class: "map-label" })).textContent =
+              latitude + "°";
+          });
+        }
+
+        function buildMapPath(points) {
+          var paths = [""];
+          points.forEach(function (point, index) {
+            var previous = points[index - 1];
+            var startsNewPath = index === 0 || (previous && Math.abs(point.longitude - previous.longitude) > 180);
+            var projected = projectMap(point);
+            if (startsNewPath && paths[paths.length - 1]) {
+              paths.push("");
+            }
+            paths[paths.length - 1] +=
+              (startsNewPath ? " M " : " L ") + projected.x.toFixed(1) + " " + projected.y.toFixed(1);
+          });
+          return paths.filter(Boolean);
+        }
+
+        function updateMap(sat, seconds) {
+          var current = subSatellitePoint(sat, seconds);
+          var projectedCurrent = projectMap(current);
+          var points = [];
+          var orbitCount = sat.orbitType === "GEO" ? 1 : 2;
+          var segments = sat.orbitType === "GEO" ? 1 : 180;
+          for (var i = 0; i <= segments; i += 1) {
+            var progress = i / segments;
+            var trackSeconds = seconds + ((periodMin(sat) * 60 * progress * orbitCount) / timeScale);
+            points.push(subSatellitePoint(sat, trackSeconds));
+          }
+
+          mapTracks.innerHTML = "";
+          buildMapPath(points).forEach(function (path) {
+            mapTracks.appendChild(createSvg("path", { d: path, class: "map-track" }));
+          });
+          mapCurrentPoint.setAttribute("cx", projectedCurrent.x.toFixed(1));
+          mapCurrentPoint.setAttribute("cy", projectedCurrent.y.toFixed(1));
+          mapLatitude.textContent = "Широта " + current.latitude.toFixed(1) + "°";
+          mapLongitude.textContent = "Долгота " + current.longitude.toFixed(1) + "°";
+        }
+
+        for (var i = 0; i < 150; i += 1) {
+          stars.appendChild(
+            createSvg("circle", {
+              cx: (i * 137.5) % 1000,
+              cy: (i * 251.9) % 1000,
+              r: i % 7 === 0 ? 1.4 : 0.7,
+              class: "star",
+              opacity: 0.28 + (i % 5) * 0.09
+            })
+          );
+        }
+
+        satellites.forEach(function (sat) {
+          orbits.appendChild(createSvg("path", { d: pathForOrbit(sat), class: "orbit", stroke: colors[sat.orbitType] }));
+          var group = createSvg("g", { class: "satellite", "data-id": sat.id });
+          group.appendChild(createSvg("circle", { r: 12, class: "hit" }));
+          group.appendChild(createSvg("circle", { r: sat.orbitType === "GEO" ? 7 : 5.5, fill: satColors[sat.status] }));
+          group.appendChild(createSvg("line", { x1: -13, x2: -6, y1: 0, y2: 0, class: "panel-line" }));
+          group.appendChild(createSvg("line", { x1: 6, x2: 13, y1: 0, y2: 0, class: "panel-line" }));
+          group.addEventListener("pointerdown", function (event) {
+            event.stopPropagation();
+            showDetails(sat);
+          });
+          sats.appendChild(group);
+        });
+
+        scene.addEventListener("wheel", function (event) {
+          event.preventDefault();
+          setZoom(zoom + (event.deltaY > 0 ? -0.25 : 0.25));
+        });
+
+        scene.addEventListener("pointerdown", function () {
+          selectedId = null;
+          document.getElementById("satName").textContent = "Спутник не выбран";
+          document.getElementById("satDetails").innerHTML = "";
+          groundMap.classList.remove("is-visible");
+        });
+
+        document.getElementById("hideMap").addEventListener("click", function () {
+          groundMap.classList.remove("is-visible");
+        });
+
+        function frame() {
+          var seconds = (performance.now() / 1000) * speedMultiplier;
+          var earthShift = ((seconds * 2.24) % 312) - 312;
+          document.getElementById("earthTextureA").setAttribute("x", earthShift.toFixed(2));
+          document.getElementById("earthTextureB").setAttribute("x", (earthShift + 312).toFixed(2));
+          document.getElementById("earthTextureC").setAttribute("x", (earthShift + 624).toFixed(2));
+          satellites.forEach(function (sat) {
+            var node = sats.querySelector('[data-id="' + sat.id + '"]');
+            var p = project(position(sat, seconds));
+            node.setAttribute("transform", "translate(" + p.x.toFixed(1) + " " + p.y.toFixed(1) + ")");
+            var oldSelected = node.querySelector(".selected");
+            if (oldSelected) {
+              oldSelected.parentNode.removeChild(oldSelected);
+            }
+            if (sat.id === selectedId) {
+              node.insertBefore(createSvg("circle", { r: 18, class: "selected" }), node.firstChild.nextSibling);
+            }
+          });
+          if (selectedId && groundMap.classList.contains("is-visible")) {
+            var selectedSat = satellites.find(function (sat) {
+              return sat.id === selectedId;
+            });
+            if (selectedSat) {
+              updateMap(selectedSat, seconds);
+            }
+          }
+          requestAnimationFrame(frame);
+        }
+
+        updateMapGrid();
+        setZoom(zoom);
+        frame();
+      })();
+    </script>
+  </body>
+</html>

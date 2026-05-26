@@ -5,6 +5,8 @@ export const EARTH_RADIUS_KM = 6_371;
 export const TIME_SCALE = 20;
 export const EARTH_ROTATION_SPEED = 0.035;
 export const EARTH_ROTATION_OFFSET = -0.35;
+export const GEO_ALTITUDE_KM = 35_786;
+const EARTH_GRAVITATIONAL_PARAMETER_KM3_S2 = 398_600.4418;
 
 export type Vector3Tuple = readonly [number, number, number];
 export type GeoPoint = {
@@ -18,6 +20,15 @@ export function degreesToRadians(degrees: number): number {
 
 export function getOrbitRadius(altitudeKm: number): number {
   return EARTH_RADIUS + altitudeKm / EARTH_RADIUS_KM;
+}
+
+export function getOrbitalPeriodMin(satellite: SatelliteData): number {
+  const semiMajorAxisKm = EARTH_RADIUS_KM + satellite.altitudeKm;
+  const periodSeconds =
+    Math.PI * 2 *
+    Math.sqrt(semiMajorAxisKm ** 3 / EARTH_GRAVITATIONAL_PARAMETER_KM3_S2);
+
+  return periodSeconds / 60;
 }
 
 export function getSimulationElapsedSeconds(): number {
@@ -63,7 +74,7 @@ export function getCurrentOrbitRadius(
   }
 
   const trueAnomaly =
-    getOrbitAngle(elapsedSeconds, satellite.periodMin) +
+    getOrbitAngle(elapsedSeconds, getOrbitalPeriodMin(satellite)) +
     degreesToRadians(satellite.phaseDeg);
 
   return (
@@ -91,7 +102,7 @@ export function getSatellitePosition(
   elapsedSeconds: number,
 ): Vector3Tuple {
   const radius = getCurrentOrbitRadius(satellite, elapsedSeconds);
-  const angle = getOrbitAngle(elapsedSeconds, satellite.periodMin) + degreesToRadians(satellite.phaseDeg);
+  const angle = getOrbitAngle(elapsedSeconds, getOrbitalPeriodMin(satellite)) + degreesToRadians(satellite.phaseDeg);
   const perigeeArgument = degreesToRadians(satellite.argumentOfPerigeeDeg);
   const inclinedAngle = angle + perigeeArgument;
   const inclination = degreesToRadians(satellite.inclinationDeg);
@@ -109,7 +120,7 @@ export function getOrbitPathPoints(
 ): Vector3Tuple[] {
   return Array.from({ length: segments + 1 }, (_, index) => {
     const progress = index / segments;
-    const elapsedSeconds = (satellite.periodMin * 60 * progress) / TIME_SCALE;
+    const elapsedSeconds = (getOrbitalPeriodMin(satellite) * 60 * progress) / TIME_SCALE;
 
     return getSatellitePosition(satellite, elapsedSeconds);
   });
@@ -151,7 +162,7 @@ export function getGroundTrackGeoPoints(
 
   return Array.from({ length: segments + 1 }, (_, index) => {
     const progress = index / segments;
-    const elapsedSeconds = (satellite.periodMin * 60 * progress * orbitCount) / TIME_SCALE;
+    const elapsedSeconds = (getOrbitalPeriodMin(satellite) * 60 * progress * orbitCount) / TIME_SCALE;
 
     return getSubSatellitePoint(satellite, elapsedSeconds);
   });

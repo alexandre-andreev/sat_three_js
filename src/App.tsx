@@ -1,14 +1,34 @@
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import { ConstellationEditor } from "./components/ConstellationEditor";
 import { GroundMapPanel } from "./components/GroundMapPanel";
-import { Scene } from "./components/Scene";
+import { LightScene } from "./components/LightScene";
 import { SatelliteInfoPanel } from "./components/SatelliteInfoPanel";
 import { satellites as demoSatellites } from "./data/satellites";
 import type { CameraMode } from "./types/camera";
 import type { SatelliteData } from "./types/satellite";
 import { getOrbitSummary } from "./utils/orbit";
 
+const Scene = lazy(() => import("./components/Scene").then((module) => ({ default: module.Scene })));
+
+function canCreateWebGLContext(): boolean {
+  try {
+    const canvas = document.createElement("canvas");
+    const context =
+      canvas.getContext("webgl2", { failIfMajorPerformanceCaveat: false }) ??
+      canvas.getContext("webgl", { failIfMajorPerformanceCaveat: false }) ??
+      canvas.getContext("experimental-webgl", { failIfMajorPerformanceCaveat: false });
+
+    return Boolean(context);
+  } catch {
+    return false;
+  }
+}
+
 export default function App() {
+  const [isLightMode] = useState(() => window.location.pathname.startsWith("/light"));
+  const [shouldRedirectToLight] = useState(
+    () => !isLightMode && !canCreateWebGLContext(),
+  );
   const [satellites, setSatellites] = useState<SatelliteData[]>(demoSatellites);
   const [selectedSatelliteId, setSelectedSatelliteId] = useState<string | null>(null);
   const [cameraMode, setCameraMode] = useState<CameraMode>("overview");
@@ -65,16 +85,63 @@ export default function App() {
     }
   };
 
+  useEffect(() => {
+    if (shouldRedirectToLight) {
+      window.location.replace("/light.html");
+    }
+  }, [shouldRedirectToLight]);
+
+  if (shouldRedirectToLight) {
+    return (
+      <main className="app-shell">
+        <div className="webgl-error">
+          <p>Открываем легкую версию.</p>
+          <p className="webgl-error-detail">
+            WebGL недоступен, поэтому загружается 2D-версия без GPU.
+          </p>
+          <a className="webgl-error-link" href="/light.html">
+            Открыть легкую версию
+          </a>
+        </div>
+      </main>
+    );
+  }
+
   return (
-    <main className="app-shell">
-      <Scene
-        satellites={satellites}
-        selectedSatelliteId={selectedSatelliteId}
-        cameraMode={cameraMode}
-        areOrbitsVisible={areOrbitsVisible}
-        onSelectSatellite={handleSelectSatellite}
-      />
+    <main className={`app-shell ${isLightMode ? "is-light-mode" : ""}`}>
+      {isLightMode ? (
+        <LightScene
+          satellites={satellites}
+          selectedSatelliteId={selectedSatelliteId}
+          areOrbitsVisible={areOrbitsVisible}
+          onSelectSatellite={handleSelectSatellite}
+        />
+      ) : (
+        <Suspense
+          fallback={
+            <div className="scene-loading">
+              <p>Загрузка 3D…</p>
+            </div>
+          }
+        >
+          <Scene
+            satellites={satellites}
+            selectedSatelliteId={selectedSatelliteId}
+            cameraMode={cameraMode}
+            areOrbitsVisible={areOrbitsVisible}
+            onSelectSatellite={handleSelectSatellite}
+          />
+        </Suspense>
+      )}
       <nav className="tool-bar" aria-label="Панель инструментов">
+        <a
+          className="tool-link"
+          href={isLightMode ? "/" : "/light.html"}
+          aria-label={isLightMode ? "Открыть 3D-версию" : "Открыть легкую версию"}
+          data-tooltip={isLightMode ? "Открыть 3D-версию" : "Открыть легкую версию"}
+        >
+          {isLightMode ? "3D" : "L"}
+        </a>
         <button
           className={areOrbitsVisible ? "is-active" : ""}
           type="button"
@@ -139,6 +206,7 @@ export default function App() {
         <SatelliteInfoPanel
           satellite={selectedSatellite}
           cameraMode={cameraMode}
+          isLightMode={isLightMode}
           isGroundMapVisible={isGroundMapVisible}
           onCameraModeChange={setCameraMode}
           onToggleGroundMap={() => setIsGroundMapVisible((isVisible) => !isVisible)}
@@ -173,6 +241,10 @@ export default function App() {
               Satellite Earth 3D показывает орбитальную группировку вокруг Земли:
               орбиты, движение спутников, параметры выбранного аппарата и карту
               подспутниковой точки.
+            </p>
+            <p>
+              Если 3D-сцена не запускается из-за драйверов или отсутствия GPU,
+              откройте легкую версию через кнопку L.
             </p>
             <p>
               Для включения и отключения элементов сцены используйте панель с
